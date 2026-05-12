@@ -1,6 +1,5 @@
 import tkinter as tk
 from logging import info
-from math import inf
 from tkinter import messagebox
 
 import pyglet
@@ -98,9 +97,9 @@ class IntervalTimerApp:
         self.clock_label = tk.Label(self.root, text="00:00", font=("Minecraft", 48))
         self.clock_label.pack(pady=10)
 
-        # bottom label
-        self.bottom_label = tk.Label(self.root, text="Test", font=("Arial", 12))
-        self.bottom_label.pack(pady=10)
+        # key bindings
+        self.root.bind("<Return>", self.start_timer)
+        self.root.bind("<Escape>", self.stop_timer)
 
     def show_info(self):
         info_window = tk.Toplevel(self.root)
@@ -123,9 +122,7 @@ class IntervalTimerApp:
             value = float(parts[0])
             unit = parts[1]
 
-            if value == 0:
-                return -2  # Indicates Main Entry is 0 and throws an error
-            elif unit in ["m", "min", "minutes"]:
+            if unit in ["m", "min", "minutes"]:
                 return int(value * 60)
             elif unit in ["s", "sec", "seconds"]:
                 return int(value)
@@ -134,26 +131,33 @@ class IntervalTimerApp:
         except ValueError:
             return -1
 
-    def start_timer(self):
+    def start_timer(self, event=None):
         """Triggered when the Start button is clicked."""
         if self.is_running:
             return  # Prevent starting multiple timers at once
 
         # Parse inputs
         main_sec = self.parse_time(self.main_entry.get())
-        int_sec = self.parse_time(self.interval_entry.get())
+        int_sec_raw = self.interval_entry.get()
 
-        if main_sec == -2:
-            messagebox.showerror(
-                title="Invalid Input", message="Main Timer cannot be 0"
-            )
-            return
-        elif int_sec == -1:
+        if main_sec == 0 or main_sec == -1:  # Main timer cannot be 0 or invalid
             messagebox.showerror(
                 title="Invalid Input",
-                message="Please use a number followed by 'm' or 's'.\nExample: '5 m'",
+                message="Main Timer: cannot be 0 or Invalid format",
             )
             return
+
+        if int_sec_raw.strip() == "":
+            int_sec = 0
+        else:
+            int_sec = self.parse_time(int_sec_raw)
+
+            if int_sec == -1:  # Interval timer cannot be invalid
+                messagebox.showerror(
+                    title="Invalid Input",
+                    message="Please use a number followed by 'm' or 's'.\nExample: '5 m'",
+                )
+                return
 
         # Save durations and reset state
         self.main_duration = main_sec
@@ -172,7 +176,7 @@ class IntervalTimerApp:
         # Start the countdown loop
         self.update_clock()
 
-    def stop_timer(self):
+    def stop_timer(self, event=None):
         """Triggered when the Stop button is clicked."""
         self.is_running = False
         self.start_btn.config(state="normal")
