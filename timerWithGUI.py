@@ -122,7 +122,9 @@ class IntervalTimerApp:
             value = float(parts[0])
             unit = parts[1]
 
-            if unit in ["m", "min", "minutes"]:
+            if value <= 0:
+                return -1  # Invalid value
+            elif unit in ["m", "min", "minutes"]:
                 return int(value * 60)
             elif unit in ["s", "sec", "seconds"]:
                 return int(value)
